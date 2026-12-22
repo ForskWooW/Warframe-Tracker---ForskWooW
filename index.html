@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#11131b">
+<title>Warframe Tracker</title>
+<style>
+:root{color-scheme:dark;--bg:#0c0e14;--panel:#151923;--panel2:#1b2230;--line:#2b3445;--text:#eef2fa;--muted:#9ba8bb;--accent:#d6a84b;--green:#73c99a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1b2433 0,#0c0e14 55%);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:1100px;margin:auto;padding:22px 16px 50px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:12px}.sigil{width:42px;height:42px;border:1px solid var(--accent);border-radius:12px;display:grid;place-items:center;color:var(--accent);font-weight:900;font-size:20px}
+h1{font-size:clamp(23px,4vw,34px);margin:0;letter-spacing:.04em}.sub{color:var(--muted);font-size:13px;margin-top:3px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:7px 12px;color:var(--muted);font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+.stat,.toolbar,.item{background:linear-gradient(145deg,var(--panel),#121620);border:1px solid var(--line);border-radius:14px}
+.stat{padding:13px 15px}.stat b{font-size:22px;display:block}.stat span{font-size:12px;color:var(--muted)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0}
+button{font:inherit;cursor:pointer}.tab{background:#171d28;color:var(--muted);border:1px solid var(--line);padding:12px 8px;border-radius:10px;font-weight:650}
+.tab.active{background:#3a3020;color:#ffe0a0;border-color:#9c7736}
+.toolbar{padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+input[type=search]{flex:1;min-width:170px;background:#0e121a;border:1px solid var(--line);border-radius:9px;color:var(--text);padding:11px 12px;font:inherit}
+.progress{height:7px;background:#252d3b;border-radius:99px;overflow:hidden;flex:1;min-width:100px}.progress>i{display:block;height:100%;background:linear-gradient(90deg,#9b7434,var(--accent));width:0}
+.count{font-size:12px;color:var(--muted);white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.item{padding:14px;min-width:0}.itemhead{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:10px}.name{font-weight:700}.status{font-size:11px;color:var(--muted);border:1px solid var(--line);padding:3px 8px;border-radius:99px;white-space:nowrap}.status.done{color:var(--green);border-color:#37634c}
+.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.check{display:flex;gap:7px;align-items:center;color:#c7d0de;font-size:13px}.check input{accent-color:var(--accent);width:16px;height:16px}
+.price{margin-top:12px;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}.price input{width:110px;background:#0e121a;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px}
+.empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px;grid-column:1/-1}
+.footer{margin-top:18px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.actions{display:flex;gap:8px}.small{background:#202938;border:1px solid var(--line);color:#dbe4f1;border-radius:8px;padding:8px 10px;font-size:12px}
+@media(max-width:650px){.wrap{padding:16px 12px 36px}.tabs{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.stats{gap:7px}.stat{padding:10px}.stat b{font-size:19px}.toolbar{gap:8px}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div class="brand"><div class="sigil">W</div><div><h1>WARFRAME TRACKER</h1><div class="sub">O teu inventário. O teu progresso. Ao teu ritmo.</div></div></div><div class="pill" id="saveState">● Guardado neste dispositivo</div></header>
+<section class="stats">
+ <div class="stat"><b id="totalDone">0</b><span>Itens concluídos</span></div>
+ <div class="stat"><b id="totalItems">0</b><span>Itens no catálogo</span></div>
+ <div class="stat"><b id="percent">0%</b><span>Progresso geral</span></div>
+</section>
+<nav class="tabs" id="tabs">
+ <button class="tab active" data-tab="frames">Warframes</button><button class="tab" data-tab="primeFrames">Warframes Prime</button><button class="tab" data-tab="weapons">Armas</button><button class="tab" data-tab="primeWeapons">Armas Prime</button>
+</nav>
+<section class="toolbar">
+ <input id="search" type="search" placeholder="Pesquisar item..." autocomplete="off">
+ <div class="progress"><i id="bar"></i></div><span class="count" id="tabCount">0 / 0</span>
+ <div class="actions"><button class="small" id="export">Exportar</button><button class="small" id="import">Importar</button><input id="importFile" type="file" accept="application/json" hidden></div>
+</section>
+<section class="grid" id="list"></section>
+<div class="footer"><span>O progresso e os preços são guardados automaticamente neste dispositivo.</span><span>Exporta uma cópia para não perderes os teus dados.</span></div>
+</main>
+<script>
+const frames = ["Ash","Atlas","Banshee","Baruuk","Caliban","Chroma","Citrine","Cyte-09","Dagath","Dante","Ember","Equinox","Excalibur","Excalibur Umbra","Follie","Frost","Gara","Garuda","Gauss","Grendel","Gyre","Harrow","Hildryn","Hydroid","Inaros","Ivara","Jade","Khora","Koumei","Kullervo","Lavos","Limbo","Loki","Mag","Mesa","Mirage","Nekros","Nezha","Nidus","Nokko","Nova","Nyx","Oberon","Octavia","Oraxia","Protea","Qorvex","Revenant","Rhino","Saryn","Sevagoth","Styanax","Temple","Titania","Trinity","Uriel","Valkyr","Vauban","Volt","Voruna","Wisp","Wukong","Xaku","Yareli","Zephyr"];
+const primeFrames = ["Ash Prime","Atlas Prime","Banshee Prime","Baruuk Prime","Caliban Prime","Chroma Prime","Citrine Prime","Ember Prime","Equinox Prime","Excalibur Prime","Frost Prime","Gara Prime","Garuda Prime","Gauss Prime","Grendel Prime","Gyre Prime","Harrow Prime","Hildryn Prime","Hydroid Prime","Inaros Prime","Ivara Prime","Khora Prime","Kullervo Prime","Lavos Prime","Limbo Prime","Loki Prime","Mag Prime","Mesa Prime","Mirage Prime","Nekros Prime","Nezha Prime","Nidus Prime","Nova Prime","Nyx Prime","Oberon Prime","Octavia Prime","Protea Prime","Revenant Prime","Rhino Prime","Saryn Prime","Sevagoth Prime","Styanax Prime","Titania Prime","Trinity Prime","Valkyr Prime","Vauban Prime","Volt Prime","Voruna Prime","Wisp Prime","Wukong Prime","Xaku Prime","Yareli Prime","Zephyr Prime"];
+const primeWeapons = ["Acceltra Prime","Afentis Prime","Alternox Prime","Astilla Prime","Afuris Prime","Akarius Prime","Akbolto Prime","Akbronco Prime","Akjagara Prime","Aklex Prime","Akmagnus Prime","Aksomati Prime","Akstiletto Prime","Akvasto Prime","Ankyros Prime","Athodai Prime","Ballistica Prime","Baza Prime","Boar Prime","Bo Prime","Boltor Prime","Braton Prime","Bronco Prime","Burston Prime","Cedo Prime","Cernos Prime","Cobra & Crane Prime","Corinth Prime","Corufell Prime","Corvas Prime","Dakra Prime","Daikyu Prime","Destreza Prime","Dual Kamas Prime","Dual Keres Prime","Dual Zoren Prime","Epitaph Prime","Euphona Prime","Fang Prime","Fragor Prime","Galatine Prime","Glaive Prime","Gram Prime","Guandao Prime","Gunsen Prime","Hikou Prime","Hystrix Prime","Knell Prime","Kompressa Prime","Kronen Prime","Larkspur Prime","Karyst Prime","Kestrel Prime","Kogake Prime","Latron Prime","Lex Prime","Magnus Prime","Masseter Prime","Nami Skyla Prime","Nagantaka Prime","Nikana Prime","Ninkondi Prime","Okina Prime","Orthos Prime","Pandero Prime","Panthera Prime","Paris Prime","Phantasma Prime","Pyrana Prime","Quassus Prime","Reaper Prime","Redeemer Prime","Rubico Prime","Rauta Prime","Scourge Prime","Sicarus Prime","Silva & Aegis Prime","Spira Prime","Stradavar Prime","Strun Prime","Soma Prime","Sybaris Prime","Tatsu Prime","Tekko Prime","Tenora Prime","Tiberon Prime","Tigris Prime","Tipedo Prime","Trumna Prime","Vasto Prime","Velox Prime","Vectis Prime","Venka Prime","Venato Prime","Vitrica Prime","Volnus Prime","Zakti Prime","Zhuge Prime","Zylok Prime"];
+// Catálogo inicial de armas normais: lista expansível pelo utilizador, sem bloquear o tracker.
+const weapons = ["Acceltra","Aeolak","Afentis","Afuris","Akarius","Akbolto","Akbronco","Akjagara","Aklex","Akmagnus","Aksomati","Akstiletto","Akvasto","Amprex","Anku","Arca Plasmor","Arca Titron","Argonak","Astilla","Atterax","Baza","Bo","Boltor","Braton","Broken War","Burston","Cedo","Cerata","Cernos","Corinth","Dread","Dual Kamas","Dual Keres","Epitaph","Fang","Fulmin","Glaive","Gram","Guandao","Hek","Ignis","Karak","Keratinos","Kronen","Latron","Lex","Miter","Nikana","Nataruk","Opticor","Orthos","Paris","Phantasma","Phantasma","Phenmor","Plinx","Rubico","Soma","Sporothrix","Stradavar","Strun","Synapse","Tenet Arca Plasmor","Tetra","Tigris","Torid","Trumna","Vaykor Hek","Vectis","Xoris","Zarr","Zaw"];
+const parts = ["Blueprint","Chassis","Sistemas","Neurópticos"];
+const catalog = {frames,primeFrames,weapons,primeWeapons};
+const labels = {frames:"Warframes",primeFrames:"Warframes Prime",weapons:"Armas",primeWeapons:"Armas Prime"};
+let state = {};
+try { state = JSON.parse(localStorage.getItem("wfTrackerV1") || "{}"); } catch(e) { state = {}; }
+let tab = "frames";
+const $ = id => document.getElementById(id);
+function key(name,part){return part ? name+"::"+part : name}
+function isFrame(){return tab==="frames"}
+function done(name){return isFrame()?parts.every(p=>!!state[key(name,p)]):!!state[key(name)]}
+function render(){
+ document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+ const q=$("search").value.trim().toLocaleLowerCase("pt");
+ const all=catalog[tab]; const visible=all.filter(n=>n.toLocaleLowerCase("pt").includes(q));
+ $("list").innerHTML="";
+ visible.forEach(name=>{
+  const card=document.createElement("article");card.className="item";
+  const head=document.createElement("div");head.className="itemhead";
+  const title=document.createElement("div");title.className="name";title.textContent=name;
+  const badge=document.createElement("span");badge.className="status"+(done(name)?" done":"");badge.textContent=isFrame()?parts.filter(p=>state[key(name,p)]).length+"/4":done(name)?"Obtido":"Por obter";
+  head.append(title,badge);card.append(head);
+  if(isFrame()){
+   const checks=document.createElement("div");checks.className="checks";
+   parts.forEach(p=>{const lab=document.createElement("label");lab.className="check";const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!state[key(name,p)];cb.addEventListener("change",()=>{state[key(name,p)]=cb.checked;save();render()});lab.append(cb,document.createTextNode(p));checks.append(lab)});
+   card.append(checks);
+  } else {
+   const lab=document.createElement("label");lab.className="check";const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!state[key(name)];cb.addEventListener("change",()=>{state[key(name)]=cb.checked;save();render()});lab.append(cb,document.createTextNode("Já obtive"));card.append(lab);
+  }
+  if(tab==="primeFrames"||tab==="primeWeapons"){
+   const price=document.createElement("label");price.className="price";price.append(document.createTextNode("Preço em Platina (Pl)"));
+   const input=document.createElement("input");input.type="number";input.min="0";input.step="1";input.placeholder="Ex.: 120";input.value=state["price::"+name]??"";
+   input.addEventListener("input",()=>{state["price::"+name]=input.value;save(false)});price.append(input);card.append(price);
+  }
+  $("list").append(card);
+ });
+ if(!visible.length){const e=document.createElement("div");e.className="empty";e.textContent="Não foram encontrados itens."; $("list").append(e)}
+ const total=Object.values(catalog).reduce((a,v)=>a+v.length,0);
+ const doneCount=Object.entries(catalog).reduce((sum,[k,arr])=>sum+arr.filter(n=>k==="frames"?parts.every(p=>state[key(n,p)]):!!state[key(n)]).length,0);
+ $("totalDone").textContent=doneCount;$("totalItems").textContent=total;$("percent").textContent=Math.round(doneCount/total*100)+"%";
+ const tabDone=all.filter(n=>kDone(tab,n)).length;
+ $("tabCount").textContent=tabDone+" / "+all.length;$("bar").style.width=(tabDone/all.length*100)+"%";
+}
+function kDone(k,n){return k==="frames"?parts.every(p=>!!state[key(n,p)]):!!state[key(n)]}
+function save(show=true){try{localStorage.setItem("wfTrackerV1",JSON.stringify(state));$("saveState").textContent="● Guardado neste dispositivo"}catch(e){$("saveState").textContent="Não foi possível guardar"}}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.tab;render()}));
+$("search").addEventListener("input",render);
+$("export").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({version:1,state},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="warframe-tracker-backup.json";a.click();URL.revokeObjectURL(a.href)});
+$("import").addEventListener("click",()=>$("importFile").click());
+$("importFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());state=data.state||data;save();render();alert("Progresso importado.")}catch(err){alert("Ficheiro inválido.")}e.target.value=""});
+render();
+</script></body></html>
