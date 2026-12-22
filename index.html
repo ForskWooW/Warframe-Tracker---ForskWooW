@@ -29,6 +29,7 @@ input[type=search]{flex:1;min-width:170px;background:#0e121a;border:1px solid va
 .empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px;grid-column:1/-1}
 .footer{margin-top:18px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .actions{display:flex;gap:8px}.small{background:#202938;border:1px solid var(--line);color:#dbe4f1;border-radius:8px;padding:8px 10px;font-size:12px}
+.reset-panel{margin-top:24px;padding:16px;background:linear-gradient(145deg,#191a22,#13151c);border:1px solid #49313a;border-radius:14px}.reset-panel h2{font-size:15px;margin:0 0 5px;color:#f0d7dc}.reset-panel p{margin:0 0 12px;color:var(--muted);font-size:12px}.reset-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.reset-btn{background:#302029;border:1px solid #70404b;color:#ffdce2;border-radius:9px;padding:10px;font-size:12px;font-weight:650}
 @media(max-width:650px){.wrap{padding:16px 12px 36px}.tabs{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.stats{gap:7px}.stat{padding:10px}.stat b{font-size:19px}.toolbar{gap:8px}}
 </style>
 </head>
@@ -48,7 +49,8 @@ input[type=search]{flex:1;min-width:170px;background:#0e121a;border:1px solid va
  <div class="actions"><button class="small" id="export">Exportar</button><button class="small" id="import">Importar</button><input id="importFile" type="file" accept="application/json" hidden></div>
 </section>
 <section class="grid" id="list"></section>
-<div class="footer"><span>O progresso e os preços são guardados automaticamente neste dispositivo.</span><span>Exporta uma cópia para não perderes os teus dados.</span></div>
+<section class="reset-panel"><h2>Reiniciar tabelas</h2><p>Apaga o progresso e, nas tabelas Prime, também os preços. Cada botão reinicia apenas a tabela escolhida.</p><div class="reset-buttons"><button class="reset-btn" data-reset="frames">Reset Warframes</button><button class="reset-btn" data-reset="primeFrames">Reset Warframes Prime</button><button class="reset-btn" data-reset="weapons">Reset Armas</button><button class="reset-btn" data-reset="primeWeapons">Reset Armas Prime</button></div></section>
+<div class="footer"><span>O progresso e os preços são guardados automaticamente neste dispositivo.</span><span>Exporta uma cópia dos teus dados antes de reiniciar.</span></div>
 </main>
 <script>
 const frames = ["Ash","Atlas","Banshee","Baruuk","Caliban","Chroma","Citrine","Cyte-09","Dagath","Dante","Ember","Equinox","Excalibur","Excalibur Umbra","Follie","Frost","Gara","Garuda","Gauss","Grendel","Gyre","Harrow","Hildryn","Hydroid","Inaros","Ivara","Jade","Khora","Koumei","Kullervo","Lavos","Limbo","Loki","Mag","Mesa","Mirage","Nekros","Nezha","Nidus","Nokko","Nova","Nyx","Oberon","Octavia","Oraxia","Protea","Qorvex","Revenant","Rhino","Saryn","Sevagoth","Styanax","Temple","Titania","Trinity","Uriel","Valkyr","Vauban","Volt","Voruna","Wisp","Wukong","Xaku","Yareli","Zephyr"];
@@ -109,5 +111,16 @@ $("search").addEventListener("input",render);
 $("export").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({version:1,state},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="warframe-tracker-backup.json";a.click();URL.revokeObjectURL(a.href)});
 $("import").addEventListener("click",()=>$("importFile").click());
 $("importFile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());state=data.state||data;save();render();alert("Progresso importado.")}catch(err){alert("Ficheiro inválido.")}e.target.value=""});
+document.querySelectorAll("[data-reset]").forEach(button=>button.addEventListener("click",()=>{
+ const category=button.dataset.reset;
+ const title=labels[category];
+ if(!confirm(`Queres mesmo reiniciar a tabela «${title}»? Esta ação apaga o progresso${category.startsWith("prime")?" e os preços em Platina":""} apenas desta tabela.`)) return;
+ for(const name of catalog[category]){
+  if(category==="frames") parts.forEach(part=>delete state[key(name,part)]);
+  else delete state[key(name)];
+  if(category==="primeFrames"||category==="primeWeapons") delete state["price::"+name];
+ }
+ save();render();alert(`A tabela «${title}» foi reiniciada.`);
+}));
 render();
 </script></body></html>
